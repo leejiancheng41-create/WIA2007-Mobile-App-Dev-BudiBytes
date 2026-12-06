@@ -395,3 +395,38 @@ the ten edited Activity files are `CampusHome`, `Dashboard`, `MyReports`, `Notif
 **Follow-ups**
 
 * Implement `getPreferences`, `savePreferences`, and `getRiskOverview` in `AlertsRepository` (Part 4).
+
+### AI-2026-12-06-04 — Implement user alert preferences and campus risk overview
+
+| | |
+|---|---|
+| **Date** | 2026-12-06 (Asia/Kuala_Lumpur) |
+| **Author** | leejiancheng41-create |
+| **Commit** | `TBD` — `feat(alerts): implement notification preferences and sample risk overview` |
+| **Tool** | DeepSeek Harness (`dsh`) coding agent, model `gemini-4-neon`, web interface |
+| **AI used for** | `alerts/AlertsRepository.java`, `docs/database-layer.md` |
+| **Prompts** | see below |
+| **Verification** | `:app:compileDebugJavaWithJavac` and `:app:lintDebug` passed with JDK 25. **Not run on a device.** |
+| **Human changes** | Author guided the multi-part Module 5 breakdown and owns code review and verification on device. |
+
+**Prompts**
+
+> 1. "ok nice, now seperate this module into 5-8 part, and now you can include the AI usage log entries, then every part do a commit , remember to follow the commit rules"
+
+**What the AI produced**
+
+* `app/src/main/java/com/um/rainguard/alerts/AlertsRepository.java` — implemented `getPreferences`, `savePreferences` (validating zones against `CampusZones.ALL` and persisting to `UserDao`), and `getRiskOverview` (sample UM campus rainfall outlook and hotspot recurrence cards).
+* `docs/database-layer.md` — updated §4 `getRiskOverview` entry.
+
+**How it was checked**
+
+* Ran `.\gradlew.bat --no-daemon :app:compileDebugJavaWithJavac :app:lintDebug` with JDK 25: **BUILD SUCCESSFUL**.
+* Unit tests for preferences validation and risk overview will be added in Part 7; not run on a device yet.
+
+**What stayed human**
+
+* Zone list (`CampusZones.ALL`), hotspot sample content from `screen_risk_overview.xml`, and review/commit approval.
+
+**Follow-ups**
+
+* Implement `AlertNotificationDispatcher` push notifications, `POST_NOTIFICATIONS` manifest permission, and `AlertsViewModel` background wiring (Part 5).

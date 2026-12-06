@@ -179,7 +179,7 @@ never a complete answer — but it shows how much of each contract the data laye
 | 5 | `getActiveAlerts` | `observeActiveUnexpired(nowMillis)` / `getActiveUnexpired(nowMillis)` — excludes expired rows at query level; per-user zone filtering lives in `AlertsRepository` |
 | 5 | `getAlertDetails` / `createAlert` / `deactivateAlert` | `getById` / `upsert` / `deactivate` |
 | 5 | `getPreferences` / `savePreferences` | `UserDao.getById` / `upsert` |
-| 5 | `getRiskOverview` | **Missing** — MS-01 says "sample data for now", so no table is expected |
+| 5 | `getRiskOverview` | Served by `AlertsRepository.getRiskOverview()` with sample campus outlook and hotspot data (MS-01: MetMalaysia feed is a later step) |
 
 ## 5. The `data/` package — does it overlap with the database?
 

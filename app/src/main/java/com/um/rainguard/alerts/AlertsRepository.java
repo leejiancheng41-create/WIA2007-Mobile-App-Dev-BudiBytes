@@ -211,7 +211,15 @@ public class AlertsRepository {
     }
 
     public Result<AlertPreferences> getPreferences(@NonNull String userId) {
-        return Result.failure("Not implemented");
+        String trimmedId = userId.trim();
+        if (trimmedId.isEmpty()) {
+            return Result.failure("User ID is required.");
+        }
+        User user = userDao.getById(trimmedId);
+        if (user == null) {
+            return Result.failure("User not found.");
+        }
+        return Result.success(AlertPreferences.fromUser(user));
     }
 
     public Result<User> savePreferences(@NonNull String userId,
@@ -219,11 +227,61 @@ public class AlertsRepository {
                                         boolean notifyFlashFlood,
                                         boolean weeklySummary,
                                         @NonNull List<String> zones) {
-        return Result.failure("Not implemented");
+        String trimmedId = userId.trim();
+        if (trimmedId.isEmpty()) {
+            return Result.failure("User ID is required.");
+        }
+        List<String> normalized = normalizeZones(zones);
+        if (normalized == null) {
+            return Result.failure("Selected zones must come from the campus zone list.");
+        }
+        User user = userDao.getById(trimmedId);
+        if (user == null) {
+            return Result.failure("User not found.");
+        }
+        user.notifyHeavyRain = notifyHeavyRain;
+        user.notifyFlashFlood = notifyFlashFlood;
+        user.weeklySummary = weeklySummary;
+        user.subscribedZones = String.join(",", normalized);
+        userDao.upsert(user);
+        return Result.success(user);
     }
 
     public RiskOverview getRiskOverview() {
-        return new RiskOverview("", "", 0L, Collections.emptyList());
+        List<RiskOverview.HotspotRisk> hotspots = new ArrayList<>();
+        hotspots.add(new RiskOverview.HotspotRisk(
+                "Faculty buildings",
+                "Faculty of Engineering, Block A",
+                92,
+                90,
+                60,
+                95,
+                "Clear before 2 PM rain peak; install leaf guard on box culvert"
+        ));
+        hotspots.add(new RiskOverview.HotspotRisk(
+                "KK8",
+                "KK8 walkway to bus stop",
+                78,
+                85,
+                45,
+                70,
+                "Jet-flush stagnant section; check gradient near bus stop"
+        ));
+        hotspots.add(new RiskOverview.HotspotRisk(
+                "Central campus",
+                "Main Library back entrance",
+                54,
+                70,
+                30,
+                40,
+                "Monitor during rain; schedule routine desilting"
+        ));
+        return new RiskOverview(
+                "Heavy afternoon showers expected (2 PM - 6 PM)",
+                "Sample campus outlook based on rainfall intensity, terrain slope, and drainage blockage recurrence.",
+                System.currentTimeMillis(),
+                hotspots
+        );
     }
 
     public boolean isAlertExpired(@NonNull Alert alert, long nowMillis) {
