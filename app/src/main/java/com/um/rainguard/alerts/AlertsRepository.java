@@ -9,6 +9,8 @@ import androidx.lifecycle.MediatorLiveData;
 
 import com.um.rainguard.data.model.Alert;
 import com.um.rainguard.data.model.AlertLevel;
+import com.um.rainguard.data.model.AlertSource;
+import com.um.rainguard.data.model.CampusZones;
 import com.um.rainguard.data.model.Result;
 import com.um.rainguard.data.model.User;
 import com.um.rainguard.database.AlertDao;
@@ -17,7 +19,9 @@ import com.um.rainguard.database.UserDao;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 public class AlertsRepository {
 
@@ -145,11 +149,65 @@ public class AlertsRepository {
                                       @Nullable List<String> precautions,
                                       @Nullable Long expiresAt,
                                       @Nullable String relatedReportId) {
-        return Result.failure("Not implemented");
+        User actor = resolveAdmin(adminId);
+        if (actor == null) {
+            return Result.failure("Not allowed: admin access required.");
+        }
+        String cleanTitle = title.trim();
+        if (cleanTitle.isEmpty()) {
+            return Result.failure("Alert title is required.");
+        }
+        String cleanMessage = message.trim();
+        if (cleanMessage.isEmpty()) {
+            return Result.failure("Alert message is required.");
+        }
+        List<String> normalizedAreas = normalizeZones(affectedAreas);
+        if (normalizedAreas == null) {
+            return Result.failure("Affected areas must use valid campus zones.");
+        }
+        long now = System.currentTimeMillis();
+        if (expiresAt != null && expiresAt <= now) {
+            return Result.failure("Expiry time must be in the future.");
+        }
+
+        Alert alert = new Alert();
+        alert.title = cleanTitle;
+        alert.message = cleanMessage;
+        alert.level = level;
+        alert.affectedAreas = String.join(",", normalizedAreas);
+        alert.precautions = formatPrecautions(precautions);
+        alert.source = AlertSource.MANUAL;
+        alert.relatedReportId = (relatedReportId == null || relatedReportId.trim().isEmpty())
+                ? null
+                : relatedReportId.trim();
+        alert.createdBy = actor.userId;
+        alert.createdAt = now;
+        alert.expiresAt = expiresAt;
+        alert.isActive = true;
+
+        alertDao.upsert(alert);
+        if (alert.level == AlertLevel.EMERGENCY || notificationDispatcher.shouldTriggerPush(alert)) {
+            notificationDispatcher.dispatchEmergencyNotification(alert);
+        }
+        return Result.success(alert.alertId);
     }
 
     public Result<Void> deactivateAlert(@NonNull String adminId, @NonNull String alertId) {
-        return Result.failure("Not implemented");
+        User actor = resolveAdmin(adminId);
+        if (actor == null) {
+            return Result.failure("Not allowed: admin access required.");
+        }
+        String trimmedId = alertId.trim();
+        if (trimmedId.isEmpty()) {
+            return Result.failure("Alert ID is required.");
+        }
+        Alert existing = alertDao.getById(trimmedId);
+        if (existing == null) {
+            return Result.failure("Alert not found.");
+        }
+        alertDao.deactivate(trimmedId);
+        notificationDispatcher.cancelNotification(trimmedId);
+        return Result.success(null);
     }
 
     public Result<AlertPreferences> getPreferences(@NonNull String userId) {
@@ -213,7 +271,75 @@ public class AlertsRepository {
     }
 
     public boolean areValidZones(@Nullable List<String> zones) {
-        return false;
+        if (zones == null) {
+            return false;
+        }
+        for (String zone : zones) {
+            if (canonicalZone(zone) == null) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    @Nullable
+    private User resolveAdmin(@NonNull String adminId) {
+        String trimmed = adminId.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        User user = userDao.getById(trimmed);
+        if (user == null || !user.role.isAdmin()) {
+            return null;
+        }
+        return user;
+    }
+
+    @Nullable
+    protected List<String> normalizeZones(@Nullable List<String> zones) {
+        if (zones == null || zones.isEmpty()) {
+            return Collections.emptyList();
+        }
+        Set<String> normalized = new LinkedHashSet<>();
+        for (String zone : zones) {
+            String canonical = canonicalZone(zone);
+            if (canonical == null) {
+                return null;
+            }
+            normalized.add(canonical);
+        }
+        return new ArrayList<>(normalized);
+    }
+
+    @Nullable
+    private String canonicalZone(@Nullable String zone) {
+        if (zone == null) {
+            return null;
+        }
+        String trimmed = zone.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        for (String valid : CampusZones.ALL) {
+            if (valid.equalsIgnoreCase(trimmed)) {
+                return valid;
+            }
+        }
+        return null;
+    }
+
+    @NonNull
+    private String formatPrecautions(@Nullable List<String> precautions) {
+        if (precautions == null || precautions.isEmpty()) {
+            return "";
+        }
+        List<String> lines = new ArrayList<>();
+        for (String line : precautions) {
+            if (line != null && !line.trim().isEmpty()) {
+                lines.add(line.trim());
+            }
+        }
+        return String.join("\n", lines);
     }
 
     protected AlertDao getAlertDao() {

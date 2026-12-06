@@ -361,3 +361,37 @@ the ten edited Activity files are `CampusHome`, `Dashboard`, `MyReports`, `Notif
 **Follow-ups**
 
 * Implement admin `createAlert` and `deactivateAlert` with role and input validation (Part 3).
+
+### AI-2026-12-06-03 — Implement admin alert creation and deactivation with validation
+
+| | |
+|---|---|
+| **Date** | 2026-12-06 (Asia/Kuala_Lumpur) |
+| **Author** | leejiancheng41-create |
+| **Commit** | `TBD` — `feat(alerts): implement admin alert creation and deactivation` |
+| **Tool** | DeepSeek Harness (`dsh`) coding agent, model `gemini-4-neon`, web interface |
+| **AI used for** | `alerts/AlertsRepository.java` |
+| **Prompts** | see below |
+| **Verification** | `:app:compileDebugJavaWithJavac` and `:app:lintDebug` passed with JDK 25. **Not run on a device.** |
+| **Human changes** | Author requested the staged commit plan and owns code review and device testing. |
+
+**Prompts**
+
+> 1. "ok nice, now seperate this module into 5-8 part, and now you can include the AI usage log entries, then every part do a commit , remember to follow the commit rules"
+
+**What the AI produced**
+
+* `app/src/main/java/com/um/rainguard/alerts/AlertsRepository.java` — implemented `createAlert`, `deactivateAlert`, `areValidZones`, zone canonicalisation against `CampusZones.ALL`, admin role enforcement, required title/message and expiry validation, and push notification trigger/cancellation hooks.
+
+**How it was checked**
+
+* Ran `.\gradlew.bat --no-daemon :app:compileDebugJavaWithJavac :app:lintDebug` with JDK 25: **BUILD SUCCESSFUL**.
+* Unit tests covering admin/non-admin permissions and validation rules will be added in Part 7; not run on a device yet.
+
+**What stayed human**
+
+* Role access rules and validation constraints defined in MS-01 Module 5, plus review and commit approval.
+
+**Follow-ups**
+
+* Implement `getPreferences`, `savePreferences`, and `getRiskOverview` in `AlertsRepository` (Part 4).
