@@ -176,7 +176,7 @@ never a complete answer — but it shows how much of each contract the data laye
 | 4 | `verifyReport` … `resolveReport` | `updateStatus` / `update` + `VerificationLogDao.insert`, never in one transaction |
 | 4 | `getActivity` | `observeRecent(limit)` |
 | 4 | `getAnalytics` | **Missing** — no status counts, no completed-vs-total, no hotspot query |
-| 5 | `getActiveAlerts` | `observeActive` — ignores `expiresAt` and the user's zones |
+| 5 | `getActiveAlerts` | `observeActiveUnexpired(nowMillis)` / `getActiveUnexpired(nowMillis)` — excludes expired rows at query level; per-user zone filtering lives in `AlertsRepository` |
 | 5 | `getAlertDetails` / `createAlert` / `deactivateAlert` | `getById` / `upsert` / `deactivate` |
 | 5 | `getPreferences` / `savePreferences` | `UserDao.getById` / `upsert` |
 | 5 | `getRiskOverview` | **Missing** — MS-01 says "sample data for now", so no table is expected |
@@ -280,7 +280,7 @@ No P0 was found — the PR compiles and Room's query verification passes.
 | DB-F-03 | **P1** | **Fixed.** Every data-driven screen reads Room through `ReportRepository`; `ReportItem`, `HistoryEntry` and the JSON repository are deleted. §5 records what the old layer looked like. | `ui/**`, `data/**` |
 | DB-F-04 | **P2** | The picture-map coordinates are stored but cannot be read publicly: `HazardPublic` and `PUBLIC_COLUMNS` omit `pinX`/`pinY`, and `Report.toPublic()` does not copy them. MS-01 Module 2 says "the database stores both, so either works" — today only the lat/long route works. | `HazardPublic.java`, `ReportDao.java:16` |
 | DB-F-05 | **P2** | Module 2's filters and counts have no query (`getMapHazards`, `getHazardCounts`). | `ReportDao` |
-| DB-F-06 | **P2** | Module 5's alert contract is incomplete: `observeActive()` filters only `isActive`, so expired alerts still show and per-user zone filtering is impossible at query level. | `AlertDao.java:19` |
+| DB-F-06 | **P2** | **Partly fixed.** `AlertDao.observeActiveUnexpired(nowMillis)` now excludes expired alerts at query level; per-user zone filtering will be applied in `AlertsRepository`. | `AlertDao.java` |
 | DB-F-07 | **P2** | **Partly fixed.** A Repository layer now exists (`ReportRepository` over the DAOs) and the language is settled as Java 11. Still missing: `Result<T>`, a ViewModel per module, and any way for a caller to tell a failed write from a successful one. | `data/repository` |
 | DB-F-08 | **P2** | `exportSchema = false` + `fallbackToDestructiveMigration()`: no schema history to diff or test, and any `version` bump silently wipes every row. Fine for a demo, must not ship. | `RainGuardDatabase.java:30,53` |
 | DB-F-09 | **P3** | Module 4 analytics and each module's Repository remain unimplemented (expected — module owners are `TBD`). | — |

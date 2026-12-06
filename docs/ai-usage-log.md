@@ -290,3 +290,39 @@ the ten edited Activity files are `CampusHome`, `Dashboard`, `MyReports`, `Notif
 
 * Run the app on the API 37 emulator: confirm the theme keeps its background, colours and `NoActionBar` parent, and that the navigation bar still renders light.
 * `docs/activity-lifecycle-plan.md` still documents the removed `onBackPressed()` override (PR #7 replaced it with `OnBackPressedDispatcher`); that needs its own documentation pass.
+
+### AI-2026-12-06-01 — Add unexpired alert DAO queries and demo alert seeding
+
+| | |
+|---|---|
+| **Date** | 2026-12-06 (Asia/Kuala_Lumpur) |
+| **Author** | leejiancheng41-create |
+| **Commit** | `TBD` — `feat(alerts): add unexpired alert queries and demo alert seed` |
+| **Tool** | DeepSeek Harness (`dsh`) coding agent, model `gemini-4-neon`, web interface |
+| **AI used for** | `database/AlertDao.java`, `data/repository/DemoData.java`, `docs/database-layer.md` |
+| **Prompts** | see below |
+| **Verification** | `:app:compileDebugJavaWithJavac` and `:app:lintDebug` passed with JDK 25 (Room verified SQL queries at compile time). **Not run on a device.** |
+| **Human changes** | Author requested breaking Module 5 implementation into 5–8 incremental commits with AI usage log entries and owns review/merge of the branch. |
+
+**Prompts**
+
+> 1. "ok nice, now seperate this module into 5-8 part, and now you can include the AI usage log entries, then every part do a commit , remember to follow the commit rules"
+
+**What the AI produced**
+
+* `app/src/main/java/com/um/rainguard/database/AlertDao.java` — switched `upsert` to `@Upsert` and added `observeActiveUnexpired(long)`, `getActiveUnexpired(long)`, and `count()` to exclude expired alerts at query level (DB-F-06).
+* `app/src/main/java/com/um/rainguard/data/repository/DemoData.java` — added `seedAlerts` with three sample UM campus alerts (`SEVERE`, `ADVISORY`, `INFO`) seeded when `alerts` is empty.
+* `docs/database-layer.md` — updated §4 (`getActiveAlerts`) and §6 (`DB-F-06`) to match the new DAO queries.
+
+**How it was checked**
+
+* Ran `.\gradlew.bat --no-daemon :app:compileDebugJavaWithJavac :app:lintDebug` with JDK 25: **BUILD SUCCESSFUL**.
+* Not verified on a physical device or emulator yet; runtime seeding on first launch remains to be verified on device.
+
+**What stayed human**
+
+* Splitting Module 5 into incremental commits, enforcing the repository's AI-01 commit rules, and approving build verification commands.
+
+**Follow-ups**
+
+* Implement active alert filtering, zone/preference matching, and alert detail lookup in `AlertsRepository` (Part 2).
