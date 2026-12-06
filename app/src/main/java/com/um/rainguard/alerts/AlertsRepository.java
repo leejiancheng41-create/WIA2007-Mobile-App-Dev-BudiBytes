@@ -5,7 +5,7 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.MediatorLiveData;
 
 import com.um.rainguard.data.model.Alert;
 import com.um.rainguard.data.model.AlertLevel;
@@ -15,6 +15,7 @@ import com.um.rainguard.database.AlertDao;
 import com.um.rainguard.database.RainGuardDatabase;
 import com.um.rainguard.database.UserDao;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -51,11 +52,79 @@ public class AlertsRepository {
     }
 
     public LiveData<List<Alert>> getActiveAlerts(@Nullable List<String> subscribedZones) {
-        return new MutableLiveData<>(Collections.emptyList());
+        MediatorLiveData<List<Alert>> filtered = new MediatorLiveData<>();
+        LiveData<List<Alert>> source = alertDao.observeActiveUnexpired(System.currentTimeMillis());
+        filtered.addSource(source, alerts -> {
+            long now = System.currentTimeMillis();
+            List<Alert> result = filterActiveAlerts(alerts, subscribedZones, now);
+            dispatchEmergencyAlerts(result);
+            filtered.setValue(result);
+        });
+        return filtered;
+    }
+
+    public LiveData<List<Alert>> getActiveAlertsForUser(@Nullable User user) {
+        MediatorLiveData<List<Alert>> filtered = new MediatorLiveData<>();
+        LiveData<List<Alert>> source = alertDao.observeActiveUnexpired(System.currentTimeMillis());
+        filtered.addSource(source, alerts -> {
+            long now = System.currentTimeMillis();
+            List<Alert> result = filterActiveAlertsForUser(alerts, user, now);
+            dispatchEmergencyAlerts(result);
+            filtered.setValue(result);
+        });
+        return filtered;
+    }
+
+    public List<Alert> filterActiveAlerts(@Nullable List<Alert> alerts,
+                                          @Nullable List<String> subscribedZones,
+                                          long nowMillis) {
+        if (alerts == null || alerts.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Alert> out = new ArrayList<>();
+        for (Alert alert : alerts) {
+            if (alert == null || !alert.isActive) continue;
+            if (isAlertExpired(alert, nowMillis)) continue;
+            if (!matchesSubscribedZones(alert, subscribedZones)) continue;
+            out.add(alert);
+        }
+        return out;
+    }
+
+    public List<Alert> filterActiveAlertsForUser(@Nullable List<Alert> alerts,
+                                                 @Nullable User user,
+                                                 long nowMillis) {
+        if (alerts == null || alerts.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Alert> out = new ArrayList<>();
+        for (Alert alert : alerts) {
+            if (alert == null || !alert.isActive) continue;
+            if (isAlertExpired(alert, nowMillis)) continue;
+            if (!matchesUserPreferences(alert, user)) continue;
+            out.add(alert);
+        }
+        return out;
+    }
+
+    private void dispatchEmergencyAlerts(@NonNull List<Alert> alerts) {
+        for (Alert alert : alerts) {
+            if (alert.level == AlertLevel.EMERGENCY) {
+                notificationDispatcher.dispatchEmergencyNotification(alert);
+            }
+        }
     }
 
     public Result<Alert> getAlertDetails(@NonNull String alertId) {
-        return Result.failure("Not implemented");
+        String trimmed = alertId.trim();
+        if (trimmed.isEmpty()) {
+            return Result.failure("Alert ID is required.");
+        }
+        Alert alert = alertDao.getById(trimmed);
+        if (alert == null) {
+            return Result.failure("Alert not found.");
+        }
+        return Result.success(alert);
     }
 
     public Result<String> createAlert(@NonNull String adminId,
@@ -100,11 +169,47 @@ public class AlertsRepository {
     }
 
     public boolean isAlertExpired(@NonNull Alert alert, long nowMillis) {
-        return false;
+        return alert.expiresAt != null && alert.expiresAt <= nowMillis;
     }
 
     public boolean matchesSubscribedZones(@NonNull Alert alert, @Nullable List<String> subscribedZones) {
+        List<String> areas = alert.areas();
+        if (areas.isEmpty()) {
+            return true;
+        }
+        if (subscribedZones == null) {
+            return true;
+        }
+        if (subscribedZones.isEmpty()) {
+            return false;
+        }
+        for (String area : areas) {
+            for (String zone : subscribedZones) {
+                if (zone != null && area.equalsIgnoreCase(zone.trim())) {
+                    return true;
+                }
+            }
+        }
         return false;
+    }
+
+    public boolean matchesUserPreferences(@NonNull Alert alert, @Nullable User user) {
+        if (user == null || user.role.isAdmin()) {
+            return true;
+        }
+        if (!matchesSubscribedZones(alert, user.zones())) {
+            return false;
+        }
+        if (alert.level == AlertLevel.EMERGENCY) {
+            return true;
+        }
+        if (alert.level == AlertLevel.SEVERE && !user.notifyHeavyRain) {
+            return false;
+        }
+        if (alert.level == AlertLevel.ADVISORY && !user.notifyFlashFlood) {
+            return false;
+        }
+        return true;
     }
 
     public boolean areValidZones(@Nullable List<String> zones) {

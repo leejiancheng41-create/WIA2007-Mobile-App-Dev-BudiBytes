@@ -326,3 +326,38 @@ the ten edited Activity files are `CampusHome`, `Dashboard`, `MyReports`, `Notif
 **Follow-ups**
 
 * Implement active alert filtering, zone/preference matching, and alert detail lookup in `AlertsRepository` (Part 2).
+
+### AI-2026-12-06-02 — Implement active alert filtering, zone/preference matching, and alert details
+
+| | |
+|---|---|
+| **Date** | 2026-12-06 (Asia/Kuala_Lumpur) |
+| **Author** | leejiancheng41-create |
+| **Commit** | `TBD` — `feat(alerts): implement active alert filtering and alert details lookup` |
+| **Tool** | DeepSeek Harness (`dsh`) coding agent, model `gemini-4-neon`, web interface |
+| **AI used for** | `alerts/AlertsRepository.java`, `docs/database-layer.md` |
+| **Prompts** | see below |
+| **Verification** | `:app:compileDebugJavaWithJavac` and `:app:lintDebug` passed with JDK 25. **Not run on a device.** |
+| **Human changes** | Author directed the multi-part Module 5 breakdown and owns code review and acceptance testing. |
+
+**Prompts**
+
+> 1. "ok nice, now seperate this module into 5-8 part, and now you can include the AI usage log entries, then every part do a commit , remember to follow the commit rules"
+
+**What the AI produced**
+
+* `app/src/main/java/com/um/rainguard/alerts/AlertsRepository.java` — implemented `getActiveAlerts`, `getActiveAlertsForUser`, `filterActiveAlerts`, `filterActiveAlertsForUser`, `getAlertDetails`, `isAlertExpired`, `matchesSubscribedZones`, and `matchesUserPreferences` per MS-01 Module 5.
+* `docs/database-layer.md` — marked DB-F-06 fixed.
+
+**How it was checked**
+
+* Ran `.\gradlew.bat --no-daemon :app:compileDebugJavaWithJavac :app:lintDebug` with JDK 25: **BUILD SUCCESSFUL**.
+* Unit tests for filtering rules will be added in Part 7; not run on a device yet.
+
+**What stayed human**
+
+* Product contract in MS-01 Module 5 (whole-campus empty areas, emergency delivery, preference toggles) and commit review.
+
+**Follow-ups**
+
+* Implement admin `createAlert` and `deactivateAlert` with role and input validation (Part 3).
