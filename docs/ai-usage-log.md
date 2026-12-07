@@ -468,3 +468,43 @@ the ten edited Activity files are `CampusHome`, `Dashboard`, `MyReports`, `Notif
 **Follow-ups**
 
 * Wire Module 5 UI screens (`NotificationsActivity`, `RiskOverviewActivity`, `BaseActivity` preferences sheet, alert detail & admin create dialogs) in Part 6.
+
+### AI-2026-12-07-02 — Wire Module 5 UI screens for alerts, admin actions, preferences, and risk overview
+
+| | |
+|---|---|
+| **Date** | 2026-12-07 (Asia/Kuala_Lumpur) |
+| **Author** | leejiancheng41-create |
+| **Commit** | `TBD` — `feat(alerts): wire Module 5 UI for alerts, admin actions, preferences, and risk overview` |
+| **Tool** | DeepSeek Harness (`dsh`) coding agent, model `gemini-4-neon`, web interface |
+| **AI used for** | `NotificationsActivity.java`, `RiskOverviewActivity.java`, `BaseActivity.java`, `UIUtils.java`, `screen_notifications.xml`, `screen_risk_overview.xml`, `item_alert_card.xml`, `dialog_create_alert.xml`, `item_hotspot_risk_card.xml`, `docs/layout-view-hierarchy.md` |
+| **Prompts** | see below |
+| **Verification** | `:app:compileDebugJavaWithJavac`, `:app:lintDebug`, and `:app:assembleDebug` passed with JDK 25 (APK built cleanly). **Not run on a device.** |
+| **Human changes** | Author resumed the staged Module 5 todo list on 2026-12-07 and owns UI review and on-device testing of notification dialogs, preferences, and risk cards. |
+
+**Prompts**
+
+> 1. "ok nice, now seperate this module into 5-8 part, and now you can include the AI usage log entries, then every part do a commit , remember to follow the commit rules"
+> 2. "continue the to-do-list"
+
+**What the AI produced**
+
+* `app/src/main/res/layout/item_alert_card.xml`, `dialog_create_alert.xml`, `item_hotspot_risk_card.xml` — added reusable alert card, admin alert creation dialog, and hotspot risk card layouts.
+* `app/src/main/res/layout/screen_notifications.xml`, `app/src/main/java/com/um/rainguard/ui/notifications/NotificationsActivity.java` — wired `AlertsViewModel` to display live active campus alerts filtered by user preferences and zones, alert details with safety precautions, admin alert publishing/deactivation dialogs, and Android 13+ notification permission request.
+* `app/src/main/res/layout/screen_risk_overview.xml`, `app/src/main/java/com/um/rainguard/ui/riskoverview/RiskOverviewActivity.java` — replaced static hotspot XML cards with dynamic `RiskOverview` rendering from `AlertsViewModel`.
+* `app/src/main/java/com/um/rainguard/ui/base/BaseActivity.java` — routed preferences bottom sheet saves through `AlertsRepository.savePreferences` with `Result<User>` feedback and exposed `bindZonePills` for reuse.
+* `app/src/main/java/com/um/rainguard/utils/UIUtils.java` — added `alertLevelLabel`, `alertLevelColor`, and `alertLevelBgColor` helpers.
+* `docs/layout-view-hierarchy.md` — updated §5.1 and §5.2 layout catalogues for the updated screens and 3 new layouts.
+
+**How it was checked**
+
+* Ran `.\gradlew.bat --no-daemon :app:compileDebugJavaWithJavac :app:lintDebug :app:assembleDebug` with JDK 25: **BUILD SUCCESSFUL**.
+* UI rendering, dialog interaction, and push notification display have not been exercised on a device or emulator yet.
+
+**What stayed human**
+
+* Screen structure, palette/card conventions from UI-01, role visibility rules from MS-01, and commit review.
+
+**Follow-ups**
+
+* Add JVM unit tests for Module 5 (`AlertsRepositoryTest`), sync documentation, and run the full CI task suite (`lintDebug`, `testDebugUnitTest`, `assembleDebug`) in Part 7.
