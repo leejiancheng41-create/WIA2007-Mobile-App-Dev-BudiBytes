@@ -430,3 +430,41 @@ the ten edited Activity files are `CampusHome`, `Dashboard`, `MyReports`, `Notif
 **Follow-ups**
 
 * Implement `AlertNotificationDispatcher` push notifications, `POST_NOTIFICATIONS` manifest permission, and `AlertsViewModel` background wiring (Part 5).
+
+### AI-2026-12-07-01 — Implement emergency push notifications and AlertsViewModel async wiring
+
+| | |
+|---|---|
+| **Date** | 2026-12-07 (Asia/Kuala_Lumpur) |
+| **Author** | leejiancheng41-create |
+| **Commit** | `TBD` — `feat(alerts): implement emergency push notifications and AlertsViewModel wiring` |
+| **Tool** | DeepSeek Harness (`dsh`) coding agent, model `gemini-4-neon`, web interface |
+| **AI used for** | `AndroidManifest.xml`, `alerts/AlertNotificationDispatcher.java`, `alerts/AlertsViewModel.java`, `docs/database-layer.md` |
+| **Prompts** | see below |
+| **Verification** | `:app:compileDebugJavaWithJavac` and `:app:lintDebug` passed with JDK 25 (including Android 13 `POST_NOTIFICATIONS` lint check). **Not run on a device.** |
+| **Human changes** | Author paused and resumed work on 2026-12-07, confirmed the date for log entries, and owns code review and device notification testing. |
+
+**Prompts**
+
+> 1. "ok nice, now seperate this module into 5-8 part, and now you can include the AI usage log entries, then every part do a commit , remember to follow the commit rules"
+> 2. "ok sorry to stop you, now you can continue part 5 but a reminder that today is 2026-12-07"
+
+**What the AI produced**
+
+* `app/src/main/AndroidManifest.xml` — declared `android.permission.POST_NOTIFICATIONS` for Android 13+ push notifications.
+* `app/src/main/java/com/um/rainguard/alerts/AlertNotificationDispatcher.java` — implemented notification channels (O+), `shouldTriggerPush` (`isActive && EMERGENCY`), deduplicated `dispatchEmergencyNotification` with API 33 permission guard and precautions `BigTextStyle`, and `cancelNotification`.
+* `app/src/main/java/com/um/rainguard/alerts/AlertsViewModel.java` — wired `getActiveAlertsForUser`, `loadAlertDetails`, `createAlert`, `deactivateAlert`, `loadPreferences`, `savePreferences`, and `loadRiskOverview` onto `RainGuardDatabase.databaseExecutor` and `LiveData`.
+* `docs/database-layer.md` — updated DB-F-07 to record `Result<T>` and Module 5's Repository/ViewModel.
+
+**How it was checked**
+
+* Ran `.\gradlew.bat --no-daemon :app:compileDebugJavaWithJavac :app:lintDebug` with JDK 25: **BUILD SUCCESSFUL**.
+* Push notification display on Android 13+ has not been run on a device/emulator yet.
+
+**What stayed human**
+
+* Date tracking for the AI usage log (`2026-12-07`), acceptance of notification channel behaviour, and commit review.
+
+**Follow-ups**
+
+* Wire Module 5 UI screens (`NotificationsActivity`, `RiskOverviewActivity`, `BaseActivity` preferences sheet, alert detail & admin create dialogs) in Part 6.

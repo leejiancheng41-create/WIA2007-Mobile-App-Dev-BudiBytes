@@ -12,6 +12,7 @@ import com.um.rainguard.data.model.Alert;
 import com.um.rainguard.data.model.AlertLevel;
 import com.um.rainguard.data.model.Result;
 import com.um.rainguard.data.model.User;
+import com.um.rainguard.database.RainGuardDatabase;
 
 import java.util.List;
 
@@ -35,11 +36,17 @@ public class AlertsViewModel extends AndroidViewModel {
         return repository.getActiveAlerts(subscribedZones);
     }
 
+    public LiveData<List<Alert>> getActiveAlertsForUser(@Nullable User user) {
+        return repository.getActiveAlertsForUser(user);
+    }
+
     public LiveData<Result<Alert>> getAlertDetails() {
         return alertDetails;
     }
 
     public void loadAlertDetails(@NonNull String alertId) {
+        RainGuardDatabase.databaseExecutor.execute(() ->
+                alertDetails.postValue(repository.getAlertDetails(alertId)));
     }
 
     public LiveData<Result<String>> getCreateAlertResult() {
@@ -53,6 +60,7 @@ public class AlertsViewModel extends AndroidViewModel {
                             @Nullable List<String> affectedAreas,
                             @Nullable List<String> precautions,
                             @Nullable Long expiresAt) {
+        createAlert(adminId, title, message, level, affectedAreas, precautions, expiresAt, null);
     }
 
     public void createAlert(@NonNull String adminId,
@@ -63,6 +71,9 @@ public class AlertsViewModel extends AndroidViewModel {
                             @Nullable List<String> precautions,
                             @Nullable Long expiresAt,
                             @Nullable String relatedReportId) {
+        RainGuardDatabase.databaseExecutor.execute(() ->
+                createAlertResult.postValue(repository.createAlert(
+                        adminId, title, message, level, affectedAreas, precautions, expiresAt, relatedReportId)));
     }
 
     public LiveData<Result<Void>> getDeactivateAlertResult() {
@@ -70,6 +81,8 @@ public class AlertsViewModel extends AndroidViewModel {
     }
 
     public void deactivateAlert(@NonNull String adminId, @NonNull String alertId) {
+        RainGuardDatabase.databaseExecutor.execute(() ->
+                deactivateAlertResult.postValue(repository.deactivateAlert(adminId, alertId)));
     }
 
     public LiveData<Result<AlertPreferences>> getPreferences() {
@@ -77,6 +90,8 @@ public class AlertsViewModel extends AndroidViewModel {
     }
 
     public void loadPreferences(@NonNull String userId) {
+        RainGuardDatabase.databaseExecutor.execute(() ->
+                preferences.postValue(repository.getPreferences(userId)));
     }
 
     public LiveData<Result<User>> getSavePreferencesResult() {
@@ -88,6 +103,9 @@ public class AlertsViewModel extends AndroidViewModel {
                                 boolean notifyFlashFlood,
                                 boolean weeklySummary,
                                 @NonNull List<String> zones) {
+        RainGuardDatabase.databaseExecutor.execute(() ->
+                savePreferencesResult.postValue(repository.savePreferences(
+                        userId, notifyHeavyRain, notifyFlashFlood, weeklySummary, zones)));
     }
 
     public LiveData<RiskOverview> getRiskOverview() {
@@ -95,5 +113,6 @@ public class AlertsViewModel extends AndroidViewModel {
     }
 
     public void loadRiskOverview() {
+        riskOverview.postValue(repository.getRiskOverview());
     }
 }
