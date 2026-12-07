@@ -508,3 +508,40 @@ the ten edited Activity files are `CampusHome`, `Dashboard`, `MyReports`, `Notif
 **Follow-ups**
 
 * Add JVM unit tests for Module 5 (`AlertsRepositoryTest`), sync documentation, and run the full CI task suite (`lintDebug`, `testDebugUnitTest`, `assembleDebug`) in Part 7.
+
+### AI-2026-12-07-03 — Add Module 5 JVM unit tests and sync engineering documentation
+
+| | |
+|---|---|
+| **Date** | 2026-12-07 (Asia/Kuala_Lumpur) |
+| **Author** | leejiancheng41-create |
+| **Commit** | `TBD` — `test(alerts): add Module 5 unit tests and sync engineering docs` |
+| **Tool** | DeepSeek Harness (`dsh`) coding agent, model `gemini-4-neon`, web interface |
+| **AI used for** | `app/src/test/java/com/um/rainguard/alerts/AlertsRepositoryTest.java`, `docs/database-layer.md` |
+| **Prompts** | see below |
+| **Verification** | Full CI task set (`:app:lintDebug`, `:app:testDebugUnitTest`, `:app:assembleDebug`) passed with JDK 25; all 10 unit tests in `AlertsRepositoryTest` passed (0 failures, 0 errors, 0 skipped). **Not run on a device.** |
+| **Human changes** | Author directed the 7-part Module 5 breakdown and owns final PR review, device verification, and merge. |
+
+**Prompts**
+
+> 1. "ok nice, now seperate this module into 5-8 part, and now you can include the AI usage log entries, then every part do a commit , remember to follow the commit rules"
+> 2. "continue the to-do-list"
+
+**What the AI produced**
+
+* `app/src/test/java/com/um/rainguard/alerts/AlertsRepositoryTest.java` — added 10 JVM unit tests covering admin-only `createAlert`/`deactivateAlert`, validation rules, emergency push notification dispatch and cancellation, `getAlertDetails`, expiry/zone/toggle filtering, `getPreferences`/`savePreferences` zone validation, `getRiskOverview`, and `AlertNotificationDispatcher.shouldTriggerPush`.
+* `docs/database-layer.md` — synced §9.3 ("Still open") to reflect DB-F-06 closed and Module 5's `Result<T>`, `AlertsRepository`, and `AlertsViewModel`.
+
+**How it was checked**
+
+* Ran `.\gradlew.bat --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug` with JDK 25: **BUILD SUCCESSFUL**.
+* Inspected `app/build/test-results/testDebugUnitTest/TEST-com.um.rainguard.alerts.AlertsRepositoryTest.xml`: 10/10 passed.
+* Not verified on a physical device or emulator yet.
+
+**What stayed human**
+
+* Acceptance criteria from MS-01 Module 5 ("Done when"), repository commit conventions, and final review/device testing before merging PR.
+
+**Follow-ups**
+
+* Exercise the debug APK on an Android 13+ emulator/device to verify notification permission prompts, `EMERGENCY` push delivery, preferences persistence, and admin alert create/deactivate dialogs end-to-end.
